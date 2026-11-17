@@ -56,3 +56,6 @@ Temporary Items
 .handoffs/
 .serena/
 .agent/
+
+# Agent plans and specs
+.agents/plans/
