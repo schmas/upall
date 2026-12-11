@@ -52,47 +52,40 @@ func runChezmoi(t *testing.T, tools map[string]int, env ...string) (string, erro
 	return string(out), err
 }
 
-func TestChezmoiStep_PrefersCzp(t *testing.T) {
+func TestChezmoiStep_RunsChezmoiUpdateOnly(t *testing.T) {
 	out, err := runChezmoi(t, map[string]int{"czp": 0, "chezmoi": 0})
-	if err != nil || !strings.Contains(out, "czp update") || strings.Contains(out, "chezmoi update") {
-		t.Errorf("want czp update only, got %q (err %v)", out, err)
-	}
-}
-
-func TestChezmoiStep_FallsBackToChezmoi(t *testing.T) {
-	out, err := runChezmoi(t, map[string]int{"chezmoi": 0})
-	if err != nil || !strings.Contains(out, "chezmoi update") {
-		t.Errorf("want chezmoi update, got %q (err %v)", out, err)
+	if err != nil || !strings.Contains(out, "chezmoi update") || strings.Contains(out, "czp") {
+		t.Errorf("want chezmoi update only, got %q (err %v)", out, err)
 	}
 }
 
 func TestChezmoiStep_SessionClosedSkips(t *testing.T) {
-	out, err := runChezmoi(t, map[string]int{"czp": 0, "op": 1}, "OP_SERVICE_ACCOUNT_TOKEN=op-session-file")
+	out, err := runChezmoi(t, map[string]int{"chezmoi": 0, "op": 1}, "OP_SERVICE_ACCOUNT_TOKEN=op-session-file")
 	if err != nil {
 		t.Fatalf("closed session must exit 0, got %v (%q)", err, out)
 	}
-	if !strings.Contains(out, sessionClosedMsg) || strings.Contains(out, "czp update") {
+	if !strings.Contains(out, sessionClosedMsg) || strings.Contains(out, "chezmoi update") {
 		t.Errorf("want skip message and no update, got %q", out)
 	}
 }
 
 func TestChezmoiStep_SessionOpenRuns(t *testing.T) {
-	out, err := runChezmoi(t, map[string]int{"czp": 0, "op": 0}, "OP_SERVICE_ACCOUNT_TOKEN=op-session-file")
-	if err != nil || !strings.Contains(out, "czp update") {
-		t.Errorf("want czp update, got %q (err %v)", out, err)
+	out, err := runChezmoi(t, map[string]int{"chezmoi": 0, "op": 0}, "OP_SERVICE_ACCOUNT_TOKEN=op-session-file")
+	if err != nil || !strings.Contains(out, "chezmoi update") {
+		t.Errorf("want chezmoi update, got %q (err %v)", out, err)
 	}
 }
 
 func TestChezmoiStep_NoSessionModeIgnoresOp(t *testing.T) {
 	// op fails, but session mode is off, so the step must still run.
-	out, err := runChezmoi(t, map[string]int{"czp": 0, "op": 1})
-	if err != nil || !strings.Contains(out, "czp update") {
-		t.Errorf("want czp update, got %q (err %v)", out, err)
+	out, err := runChezmoi(t, map[string]int{"chezmoi": 0, "op": 1})
+	if err != nil || !strings.Contains(out, "chezmoi update") {
+		t.Errorf("want chezmoi update, got %q (err %v)", out, err)
 	}
 }
 
 func TestChezmoiStep_UpdateFailurePropagates(t *testing.T) {
-	if _, err := runChezmoi(t, map[string]int{"czp": 1}); err == nil {
-		t.Error("czp failure must fail the step")
+	if _, err := runChezmoi(t, map[string]int{"chezmoi": 1}); err == nil {
+		t.Error("chezmoi failure must fail the step")
 	}
 }

@@ -339,8 +339,8 @@ non-zero command stops the rest (e.g. a failed `brew upgrade` skips `brew
 cleanup`), and the step is reported failed. Set `continue_on_error = true` to
 run every command regardless — the step still fails if any command failed.
 
-The embedded `chezmoi` step runs `czp update` (main dotfiles plus all packs) if
-`czp` exists, else `chezmoi update`. If `OP_SERVICE_ACCOUNT_TOKEN` is
+The embedded `chezmoi` step runs `chezmoi update` and updates only the main
+dotfiles. Each dotfiles pack keeps its own step in `steps.d/`. If `OP_SERVICE_ACCOUNT_TOKEN` is
 `op-session-file` and `op whoami` fails, the step prints "1Password session
 closed: run op-login first, then rerun this step" and exits 0. upall never runs
 `op-login`.
