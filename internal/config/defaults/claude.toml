@@ -1,11 +1,30 @@
 schema = 1
 
-# Claude Code CLI. Detect matches either a PATH binary or the standalone
-# ~/.local/bin install; the run mirrors that fallback (v2's step_claude).
+# Claude Code CLI and its user-scope plugins. Detect matches either a PATH binary
+# or the standalone ~/.local/bin install; the run mirrors that fallback (v2's
+# step_claude). After `claude update` it runs `claude plugin marketplace update`
+# and `claude plugin update <id> --scope user` for every installed user-scope
+# plugin. Plugin ids come from `claude plugin list --json` (needs jq; without jq
+# the plugin part is skipped with a warning). A failed plugin update does not stop
+# the others, but the step exits 1 at the end.
 [[step]]
 key     = "claude"
 label   = "Claude CLI"
 detect  = 'command -v claude || [ -x "$HOME/.local/bin/claude" ]'
-run     = ['if command -v claude >/dev/null 2>&1; then claude update; else "$HOME/.local/bin/claude" update; fi']
+run     = ['''
+if command -v claude >/dev/null 2>&1; then CLAUDE=claude; else CLAUDE="$HOME/.local/bin/claude"; fi
+"$CLAUDE" update || exit $?
+if ! command -v jq >/dev/null 2>&1; then
+  echo "jq not found: skipping Claude plugin updates"
+  exit 0
+fi
+"$CLAUDE" plugin marketplace update || echo "marketplace update failed"
+ids=$("$CLAUDE" plugin list --json 2>/dev/null | jq -r '.[] | select(.scope == "user") | .id' | sort -u)
+rc=0
+for id in $ids; do
+  "$CLAUDE" plugin update "$id" --scope user || rc=1
+done
+exit $rc
+''']
 order   = 70
 timeout = "10m"
