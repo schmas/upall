@@ -52,10 +52,23 @@ func runChezmoi(t *testing.T, tools map[string]int, env ...string) (string, erro
 	return string(out), err
 }
 
-func TestChezmoiStep_RunsChezmoiUpdateOnly(t *testing.T) {
+func TestChezmoiStep_RunsChezmoiUpdateWithoutCzm(t *testing.T) {
 	out, err := runChezmoi(t, map[string]int{"czp": 0, "chezmoi": 0})
 	if err != nil || !strings.Contains(out, "chezmoi update") || strings.Contains(out, "czp") {
 		t.Errorf("want chezmoi update only, got %q (err %v)", out, err)
+	}
+}
+
+func TestChezmoiStep_PrefersCzm(t *testing.T) {
+	out, err := runChezmoi(t, map[string]int{"czm": 0, "chezmoi": 0})
+	if err != nil || !strings.Contains(out, "czm update") || strings.Contains(out, "chezmoi update") {
+		t.Errorf("want czm update only, got %q (err %v)", out, err)
+	}
+}
+
+func TestChezmoiStep_CzmFailurePropagates(t *testing.T) {
+	if _, err := runChezmoi(t, map[string]int{"czm": 1, "chezmoi": 0}); err == nil {
+		t.Error("czm failure must fail the step")
 	}
 }
 

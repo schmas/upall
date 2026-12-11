@@ -1,7 +1,8 @@
 schema = 1
 
 # Pull and apply the latest dotfiles.
-# - Runs `chezmoi update` for the main dotfiles only. Each pack has its own step
+# - Runs `czm update` when czm is on PATH (it sets the 1Password session marker
+#   itself), else `chezmoi update`, for the main dotfiles only. Each pack has its own step
 #   (steps.d/chezmoi-<pack>.toml, shipped by the pack repo).
 # - In 1Password session mode (OP_SERVICE_ACCOUNT_TOKEN=op-session-file) with no
 #   open session, the step prints a hint and exits 0 instead of failing. upall
@@ -15,7 +16,11 @@ if [ "${OP_SERVICE_ACCOUNT_TOKEN:-}" = "op-session-file" ] && ! op whoami >/dev/
   echo "1Password session closed: run op-login first, then rerun this step"
   exit 0
 fi
-chezmoi update
+if command -v czm >/dev/null 2>&1; then
+  czm update
+else
+  chezmoi update
+fi
 ''']
 order   = 20
 timeout = "10m"
