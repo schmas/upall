@@ -339,6 +339,12 @@ non-zero command stops the rest (e.g. a failed `brew upgrade` skips `brew
 cleanup`), and the step is reported failed. Set `continue_on_error = true` to
 run every command regardless — the step still fails if any command failed.
 
+The embedded `chezmoi` step runs `czp update` (main dotfiles plus all packs) if
+`czp` exists, else `chezmoi update`. If `OP_SERVICE_ACCOUNT_TOKEN` is
+`op-session-file` and `op whoami` fails, the step prints "1Password session
+closed: run op-login first, then rerun this step" and exits 0. upall never runs
+`op-login`.
+
 > Remote/downloadable plugins are intentionally **not** supported — steps come
 > only from the embedded defaults and your local `steps.d/`. `detect`/`run` are
 > shell-evaluated, which is safe only because every source is local and trusted.

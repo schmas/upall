@@ -1,10 +1,25 @@
 schema = 1
 
 # Pull and apply the latest dotfiles.
+# - If `czp` exists, `czp update` updates the main dotfiles and all packs.
+#   Otherwise `chezmoi update` runs.
+# - In 1Password session mode (OP_SERVICE_ACCOUNT_TOKEN=op-session-file) with no
+#   open session, the step prints a hint and exits 0 instead of failing. upall
+#   never runs op-login.
 [[step]]
 key     = "chezmoi"
 label   = "Chezmoi"
-detect  = "command -v chezmoi"
-run     = ["chezmoi update"]
+detect  = "command -v czp || command -v chezmoi"
+run     = ['''
+if [ "${OP_SERVICE_ACCOUNT_TOKEN:-}" = "op-session-file" ] && ! op whoami >/dev/null 2>&1; then
+  echo "1Password session closed: run op-login first, then rerun this step"
+  exit 0
+fi
+if command -v czp >/dev/null 2>&1; then
+  czp update
+else
+  chezmoi update
+fi
+''']
 order   = 20
 timeout = "10m"
