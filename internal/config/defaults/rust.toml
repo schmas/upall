@@ -1,11 +1,17 @@
 schema = 1
 
 # Rust toolchain + cargo-installed binaries. `cargo install-update` needs the
-# cargo-update crate; the step fails if any command fails.
+# optional cargo-update crate; it runs only when `cargo-install-update` is on
+# PATH, otherwise the step prints a skip line. The step fails if a command that
+# runs fails.
 [[step]]
 key     = "rust"
 label   = "Rust & Cargo"
 detect  = "command -v rustup"
-run     = ["rustup self update", "rustup update", "cargo install-update -a"]
+run     = [
+  "rustup self update",
+  "rustup update",
+  "if command -v cargo-install-update >/dev/null 2>&1; then cargo install-update -a; else echo 'cargo-install-update not found, skipping cargo install-update -a'; fi",
+]
 order   = 50
 timeout = "60m"
