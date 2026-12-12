@@ -47,7 +47,7 @@ func Run(steps []engine.Step, root string, keep int, set settings.Settings, vers
 	// runner starts with no dir; the model points it at the dir once a run begins.
 	rc.runner = engine.NewRunner("", sink)
 	rc.runner.DefaultShell = set.Run.Shell
-	rc.runner.Overlay = overlay
+	rc.runner.Overlay = overlay.WithInteractive()
 	rc.launch = func(fn func()) {
 		rc.wg.Add(1)
 		go func() {

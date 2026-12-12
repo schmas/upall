@@ -24,6 +24,22 @@ var forceColorEnv = map[string]string{
 
 var colorVars = []string{"CLICOLOR_FORCE", "FORCE_COLOR", "HOMEBREW_COLOR"}
 
+// InteractiveEnv is set to "1" when the user can type into a running step (the
+// TUI's type mode). Plain mode never sets it: nothing can answer a prompt there.
+// A step that may prompt, such as op-login, checks it before it asks.
+const InteractiveEnv = "UPALL_INTERACTIVE"
+
+// WithInteractive returns a copy of ov that marks the run as interactive.
+func (ov EnvOverlay) WithInteractive() EnvOverlay {
+	vars := make(map[string]string, len(ov.Vars)+1)
+	for k, v := range ov.Vars {
+		vars[k] = v
+	}
+	vars[InteractiveEnv] = "1"
+	ov.Vars = vars
+	return ov
+}
+
 // EnvOverlay is a run-level addition to every step's environment.
 type EnvOverlay struct {
 	Vars       map[string]string // set after the non-interactive and color defaults, before step env

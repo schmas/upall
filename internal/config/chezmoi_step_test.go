@@ -102,3 +102,63 @@ func TestChezmoiStep_UpdateFailurePropagates(t *testing.T) {
 		t.Error("chezmoi failure must fail the step")
 	}
 }
+
+// runWithOpLogin runs the script with a stateful fake op: "op whoami" succeeds
+// only once the fake op-login (exit code loginCode, or absent if < 0) has
+// created a marker file with success.
+func runWithOpLogin(t *testing.T, loginCode int, env ...string) (string, error) {
+	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("sh required")
+	}
+	dir := t.TempDir()
+	marker := filepath.Join(dir, "session")
+	write := func(name, body string) {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("#!/bin/sh\n"+body), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("op", "[ -e '"+marker+"' ]\n")
+	write("chezmoi", "echo \"chezmoi $*\"\n")
+	if loginCode >= 0 {
+		body := "echo op-login ran\n"
+		if loginCode == 0 {
+			body += "touch '" + marker + "'\n"
+		}
+		write("op-login", body+"exit "+string(rune('0'+loginCode))+"\n")
+	}
+	sh, _ := exec.LookPath("sh")
+	cmd := exec.Command(sh, "-c", chezmoiScript(t))
+	cmd.Env = append([]string{"PATH=" + dir + ":/usr/bin:/bin", "OP_SERVICE_ACCOUNT_TOKEN=op-session-file"}, env...)
+	out, err := cmd.CombinedOutput()
+	return string(out), err
+}
+
+func TestChezmoiStep_OpLoginSuccessContinues(t *testing.T) {
+	out, err := runWithOpLogin(t, 0, "UPALL_INTERACTIVE=1")
+	if err != nil || !strings.Contains(out, "op-login ran") || !strings.Contains(out, "chezmoi update") || strings.Contains(out, sessionClosedMsg) {
+		t.Errorf("want op-login then chezmoi update, got %q (err %v)", out, err)
+	}
+}
+
+func TestChezmoiStep_OpLoginFailureKeepsHint(t *testing.T) {
+	out, err := runWithOpLogin(t, 1, "UPALL_INTERACTIVE=1")
+	if err != nil || !strings.Contains(out, "op-login ran") || !strings.Contains(out, sessionClosedMsg) || strings.Contains(out, "chezmoi update") {
+		t.Errorf("want hint, exit 0, no update, got %q (err %v)", out, err)
+	}
+}
+
+func TestChezmoiStep_OpLoginMissingKeepsHint(t *testing.T) {
+	out, err := runWithOpLogin(t, -1, "UPALL_INTERACTIVE=1")
+	if err != nil || !strings.Contains(out, sessionClosedMsg) || strings.Contains(out, "chezmoi update") {
+		t.Errorf("want hint, exit 0, no update, got %q (err %v)", out, err)
+	}
+}
+
+func TestChezmoiStep_OpLoginSkippedWhenNotInteractive(t *testing.T) {
+	// Plain mode: nobody can answer the prompt, so op-login must not run.
+	out, err := runWithOpLogin(t, 0)
+	if err != nil || strings.Contains(out, "op-login ran") || !strings.Contains(out, sessionClosedMsg) {
+		t.Errorf("want hint without running op-login, got %q (err %v)", out, err)
+	}
+}

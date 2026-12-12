@@ -342,9 +342,12 @@ run every command regardless — the step still fails if any command failed.
 The embedded `chezmoi` step runs `czm update` if `czm` is on `PATH` (it sets the
 1Password session marker itself), else `chezmoi update`. It updates only the main
 dotfiles. A dotfiles pack can keep its own step in `steps.d/`. If `OP_SERVICE_ACCOUNT_TOKEN` is
-`op-session-file` and `op whoami` fails, the step prints "1Password session
-closed: run op-login first, then rerun this step" and exits 0. upall never runs
-`op-login`.
+`op-session-file` and `op whoami` fails, the step runs `op-login` (if it is on
+`PATH`) and continues when the session opens. Only the TUI does this, because
+only the TUI can type into a step (it sets `UPALL_INTERACTIVE=1`); `--plain`
+cannot answer the prompt and would wait for the step timeout. If `op-login` is
+missing, fails or is cancelled, or in plain mode, the step prints "1Password
+session closed: run op-login first, then rerun this step" and exits 0.
 
 > Remote/downloadable plugins are intentionally **not** supported — steps come
 > only from the embedded defaults and your local `steps.d/`. `detect`/`run` are

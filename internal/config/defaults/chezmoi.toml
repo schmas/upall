@@ -5,16 +5,24 @@ schema = 1
 #   itself), else `chezmoi update`, for the main dotfiles only. Each pack has its own step
 #   (steps.d/chezmoi-<pack>.toml, shipped by the pack repo).
 # - In 1Password session mode (OP_SERVICE_ACCOUNT_TOKEN=op-session-file) with no
-#   open session, the step prints a hint and exits 0 instead of failing. upall
-#   never runs op-login.
+#   open session, the step runs op-login when it is on PATH and the user can type
+#   (UPALL_INTERACTIVE=1, set by the TUI only; plain mode cannot answer a prompt).
+#   If op-login is missing, fails or is cancelled, or the run is not interactive,
+#   the step prints a hint and exits 0 instead of failing.
 [[step]]
 key     = "chezmoi"
 label   = "Chezmoi"
 detect  = "command -v chezmoi"
 run     = ['''
 if [ "${OP_SERVICE_ACCOUNT_TOKEN:-}" = "op-session-file" ] && ! op whoami >/dev/null 2>&1; then
-  echo "1Password session closed: run op-login first, then rerun this step"
-  exit 0
+  if [ "${UPALL_INTERACTIVE:-}" = "1" ] && command -v op-login >/dev/null 2>&1; then
+    echo "1Password session closed: running op-login"
+    op-login || true
+  fi
+  if ! op whoami >/dev/null 2>&1; then
+    echo "1Password session closed: run op-login first, then rerun this step"
+    exit 0
+  fi
 fi
 if command -v czm >/dev/null 2>&1; then
   czm update
