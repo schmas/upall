@@ -92,3 +92,17 @@ func TestBuildEnvZeroOverlay(t *testing.T) {
 		t.Errorf("non-interactive defaults missing: %v", got["GIT_TERMINAL_PROMPT"])
 	}
 }
+
+func TestEnvOverlay_WithInteractive(t *testing.T) {
+	base := EnvOverlay{Vars: map[string]string{"A": "1"}, PathPrefix: "/x"}
+	got := base.WithInteractive()
+	if got.Vars[InteractiveEnv] != "1" || got.Vars["A"] != "1" || got.PathPrefix != "/x" {
+		t.Errorf("unexpected overlay %+v", got)
+	}
+	if _, ok := base.Vars[InteractiveEnv]; ok {
+		t.Error("WithInteractive must not mutate the original map")
+	}
+	if v := (EnvOverlay{}).WithInteractive().Vars[InteractiveEnv]; v != "1" {
+		t.Errorf("zero overlay: got %q", v)
+	}
+}
