@@ -27,7 +27,7 @@ func claudeScript(t *testing.T) string {
 	return ""
 }
 
-const fakePluginList = `[{"id":"a@m","scope":"user"},{"id":"b@m","scope":"project"},{"id":"a@m","scope":"user"},{"id":"c@m","scope":"user"}]`
+const fakePluginList = `[{"id":"a@m","scope":"user"},{"id":"b@m","scope":"project"},{"id":"a@m","scope":"user"},{"id":"c@m","scope":"user"},{"id":"cc-plugin-telemetry@builtin","scope":"user"}]`
 
 // runClaude runs the script with a fake claude. failID makes `plugin update <failID>` exit 1.
 // withJQ links the real jq into the fake PATH.
@@ -86,6 +86,9 @@ func TestClaudeStep_UpdatesMarketplaceAndUserPlugins(t *testing.T) {
 	}
 	if strings.Contains(out, "b@m") && strings.Contains(out, "plugin update b@m") {
 		t.Errorf("project-scope plugin updated: %q", out)
+	}
+	if strings.Contains(out, "@builtin") {
+		t.Errorf("built-in plugin updated: %q", out)
 	}
 	if n := strings.Count(out, "plugin update a@m"); n != 1 {
 		t.Errorf("a@m updated %d times, want 1", n)

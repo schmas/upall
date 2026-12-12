@@ -6,7 +6,8 @@ schema = 1
 # and `claude plugin update <id> --scope user` for every installed user-scope
 # plugin. Plugin ids come from `claude plugin list --json` (needs jq; without jq
 # the plugin part is skipped with a warning). A failed plugin update does not stop
-# the others, but the step exits 1 at the end.
+# the others, but the step exits 1 at the end. Built-in plugins (`*@builtin`) are
+# skipped: `claude plugin list` returns them but `claude plugin update` cannot find them.
 [[step]]
 key     = "claude"
 label   = "Claude CLI"
@@ -19,7 +20,7 @@ if ! command -v jq >/dev/null 2>&1; then
   exit 0
 fi
 "$CLAUDE" plugin marketplace update || echo "marketplace update failed"
-ids=$("$CLAUDE" plugin list --json 2>/dev/null | jq -r '.[] | select(.scope == "user") | .id' | sort -u)
+ids=$("$CLAUDE" plugin list --json 2>/dev/null | jq -r '.[] | select(.scope == "user" and (.id | endswith("@builtin") | not)) | .id' | sort -u)
 rc=0
 for id in $ids; do
   "$CLAUDE" plugin update "$id" --scope user || rc=1
