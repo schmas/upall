@@ -81,9 +81,11 @@ func TestResolveDropsDisabled(t *testing.T) {
 
 // TestEmbeddedRunOrder asserts the resolved run order is driven by each step's
 // explicit `order` (not the alphabetical embed glob order), and that exactly one
-// per-OS step applies to a given host — the apt one on Ubuntu.
+// per-OS step applies to a given host — the apt one on Ubuntu. It reads only the
+// embedded defaults (loadEmbedded), never the host's steps.d user layer, so it
+// passes on any machine.
 func TestEmbeddedRunOrder(t *testing.T) {
-	defs, err := Load()
+	defs, err := loadEmbedded()
 	if err != nil {
 		t.Fatal(err)
 	}
